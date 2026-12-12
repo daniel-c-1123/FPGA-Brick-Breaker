@@ -9,14 +9,6 @@ A short demo video of the game can be viewed [here](https://drive.google.com/fil
 0:16 : I increase the speed of the puck.  
 0:40 : I reset the game, switch to tilt controls, and slow the puck slightly.
 
-## Parts & Technologies used
-* DE10-Lite Development Board (MAX-10 FPGA chip)
-* ADXL345 Accelerometer Chip (G-Sensor)
-* VGA Monitor
-  
-* Quartus for synthesizing HDL
-* Questa-Altera FPGA edition for testbenching
-
 ## Core File Summary
 These are the main modules required to run the brick breaker game. I wrote all of the modules from scratch, with the exception of one IP Core used to instantiate a PLL (pll_50_to_1.v). 
 | Module  | Description |
@@ -34,6 +26,13 @@ These are the main modules required to run the brick breaker game. I wrote all o
 | pong_top_level.sv  | Top-level module used to package everything into an instance of the brick-breaker game |
 | vga_top_wrapper.sv  | Wrapper module used to connect pins of the FPGA. |
 
+## VGA Signal Generation
+In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **red**, **green**, **blue**, **hsync**, and **vsync**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **red**, **green**, and **blue**. **hsync** and **vsync** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame. 
 
-## Misc Design Notes
-These files include a couple of testbenches I created to verify VGA signal generation & SPI communication. The design notes feature timing diagrams & FSM diagrams I drew for the SPI & accelerometer controllers, as well as testbench waveforms. 
+## Parts & Technologies used
+* DE10-Lite Development Board (MAX-10 FPGA chip)
+* ADXL345 Accelerometer Chip (G-Sensor)
+* VGA Monitor
+  
+* Quartus for synthesizing HDL
+* Questa-Altera FPGA edition for testbenching
