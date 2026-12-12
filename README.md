@@ -10,7 +10,7 @@ A short demo video of the game can be viewed [here](https://drive.google.com/fil
 0:40 : I reset the game, switch to tilt controls, and slow the puck slightly.
 
 ## Core File Summary
-These are the main modules required to run the brick breaker game. I wrote all of the modules from scratch, with the exception of one IP Core used to instantiate a PLL (pll_50_to_1.v). 
+These are the main modules required to run the brick breaker game. I wrote all of the modules from scratch, with the exception of one IP Core used to instantiate a PLL. 
 | Module  | Description |
 | ------------- | ------------- |
 | pong_logic.sv  | Contains the game's core logic; instantiates all game objects, tracks object positions & collisions, and calculates the VGA pixel color.  |
@@ -27,7 +27,35 @@ These are the main modules required to run the brick breaker game. I wrote all o
 | vga_top_wrapper.sv  | Wrapper module used to connect pins of the FPGA. |
 
 ## VGA Signal Generation
-In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **RED**, **GREEN**, **BLUE**, **HSYNC**, and **VSYNC**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **RED**, **GREEN**, and **BLUE**. **HSYNC** and **HSYNC** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame. 
+In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **RED**, **GREEN**, **BLUE**, **HSYNC**, and **VSYNC**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **RED**, **GREEN**, and **BLUE**. **HSYNC** and **HSYNC** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame.
+
+The exact timing of **HSYNC** and **VSYNC** can be fully described by the display area, front porch, sync pulse, and back porch. These are shown below:
+
+![image1](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/vga_timing.jpg)
+
+I used a monitor with non-standard resolution (1024 x 600) but with some experimentation, I found the following timings suitable:
+
+<div align="center">
+  
+|   | HSYNC |VSYNC|
+| ------------- | ------------- |-----------|
+| display | 1024 | 600 |
+| front porch  | 40| 3|
+| sync pulse  | 104 |10 |
+| back porch  | 144 |11 |
+
+</div>
+Given these timings and a 50MHz pixel clock, I'm able to drive the VGA monitor at 61 FPS.
+
+## Drawing objects
+We instantiate a module to represent each game object. The module tracks information about the object such as position, color, and speed. Each clock cycle, the current pixel position is passed into the module, which then outputs an RGB pixel: black if the pixel does not contain the object, or white if it does (note: I only use white rectangular objects in this project, but this can also include other colors to draw complex sprites). 
+
+After each full frame is drawn, objects are updated to account for changes in state based on collisions & player input. This calculation runs once every 818688 pixel clocks, and takes place during the vertical blanking period. 
+
+## Collision logic
+
+## Accelerometer interfacing
+
 
 ## Parts & Technologies used
 * DE10-Lite Development Board (MAX-10 FPGA chip)
