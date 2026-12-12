@@ -27,7 +27,7 @@ These are the main modules required to run the brick breaker game. I wrote all o
 | vga_top_wrapper.sv  | Wrapper module used to connect pins of the FPGA. |
 
 ## VGA Signal Generation
-In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **red**, **green**, **blue**, **hsync**, and **vsync**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **red**, **green**, and **blue**. **hsync** and **vsync** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame. 
+In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **RED**, **GREEN**, **BLUE**, **HSYNC**, and **VSYNC**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **RED**, **GREEN**, and **BLUE**. **HSYNC** and **HSYNC** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame. 
 
 ## Parts & Technologies used
 * DE10-Lite Development Board (MAX-10 FPGA chip)
