@@ -67,7 +67,7 @@ Note that a small area around each puck corner is excluded from the collision re
 
 ## Accelerometer interfacing & SPI
 
-In addition to button inputs, it's also possible to pick up the FPGA board and tilt it left and right to control the paddle. This made use of an accelerometer chip to measure the tilt of the device. In order to configure & read measurements off the accelerometer, I had to implement a SPI interface. 
+In addition to button inputs, it's also possible to pick up the FPGA board and tilt it left and right to control the paddle. This made use of an accelerometer chip to measure the tilt of the device. In order to configure & read measurements off the accelerometer, I had to implement a SPI interface. 3-wire SPI requires the FPGA to drive three signals: **CS**, **SCLK**, and **SDIO**. 
 
 ## Parts & Technologies used
 * DE10-Lite Development Board (MAX-10 FPGA chip)
