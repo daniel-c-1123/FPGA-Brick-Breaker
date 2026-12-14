@@ -55,7 +55,9 @@ After each full frame is drawn, objects are updated to account for changes in st
 ## Collision logic
 
 Keeping the paddle within playing boundaries is a simple task; since it can only move on one axis and the left and right borders do not move, I can impose an upper and lower limit on the x-position of the paddle. On the other hand, the puck can move anywhere on the screen and collide with bricks & and a moving paddle. In order to detect collisions, I mark four "hot spots" on each side of the puck as shown below:
-![image2]([https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/vga_timing.jpg](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/puck%20hotspots.bmp))
+
+![image2](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/puck%20hotspots.bmp)
+
 Whenever one of the hotspots overlaps with a game object (border, paddle, or brick), it raises a collision "flag", keeping in mind which side the collision was on. Then, before the next frame, objects update based on the collision flag and all flags are reset. The relevant objects to update are bricks (which disappear on collision) and the puck (which changes direction depending on which sides were hit). 
 
 Note that a small area around each puck corner is excluded from the collision region. This is necessary because the corners are ambiguous in direction i.e. a collision containing the upper left pixel would flag collision on both the left and top surfaces, causing the puck to (incorrectly) reflect down and to the right.
