@@ -50,19 +50,24 @@ Given these timings and a 50MHz pixel clock, I'm able to drive the VGA monitor a
 ## Drawing objects
 I instantiate a module to represent each game object. The module tracks information about the object such as position, color, and speed. Each clock cycle, the current pixel position is passed into the module, which then outputs an RGB pixel: black if the pixel does not contain the object, or white if it does (note: I only use white rectangular objects in this project, but this can also include other colors to draw complex sprites). 
 
-After each full frame is drawn, objects are updated to account for changes in state based on collisions & player input. This calculation runs once every 818688 pixel clocks, and takes place during the vertical blanking period. 
+Each clock cycle calculates the VGA signals for a single pixel, but the game state should only update once per full video frame (equivalent to 818688 pixel clocks). Thus, a secondary clock pulses once per frame and signals a game-state update during the vertical blanking period. Values that get updated include puck position, puck direction of movement, paddle speed, and brick status (broken/unbroken). 
 
 ## Collision logic
 
-Keeping the paddle within playing boundaries is a simple task; since it can only move on one axis and the left and right borders do not move, I can impose an upper and lower limit on the x-position of the paddle. On the other hand, the puck can move anywhere on the screen and collide with bricks & and a moving paddle. In order to detect collisions, I mark four "hot spots" on each side of the puck as shown below:
-
+Keeping the paddle within playing boundaries is a simple task: since it can only move on one axis and the boundaries do not move, I can impose an upper and lower limit on the x-position of the paddle. On the other hand, the puck can move anywhere on the screen and collide with bricks & and a moving paddle. In order to detect collisions, I mark four "hot spots" on each side of the puck as shown below in red:
+<div align="center">
+  
 ![image2](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/puck%20hotspots.bmp)
 
-Whenever one of the hotspots overlaps with a game object (border, paddle, or brick), it raises a collision "flag", keeping in mind which side the collision was on. Then, before the next frame, objects update based on the collision flag and all flags are reset. The relevant objects to update are bricks (which disappear on collision) and the puck (which changes direction depending on which sides were hit). 
+</div>
+
+Whenever one of the hotspots overlaps with a game object (border, paddle, or brick), it raises a collision "flag", keeping in mind which side the collision was on. Between frames, all flags are reset and objects update based on which were active. The relevant objects to update are bricks (which disappear on collision) and the puck (which changes direction depending on which sides were hit).\
 
 Note that a small area around each puck corner is excluded from the collision region. This is necessary because the corners are ambiguous in direction i.e. a collision containing the upper left pixel would flag collision on both the left and top surfaces, causing the puck to (incorrectly) reflect down and to the right.
-## Accelerometer interfacing
 
+## Accelerometer interfacing & SPI
+
+In addition to button inputs, it's also possible to pick up the FPGA board and tilt it left and right to control the paddle. This made use of an accelerometer chip to measure the tilt of the device. In order to configure & read measurements off the accelerometer, I had to implement a SPI interface. 
 
 ## Parts & Technologies used
 * DE10-Lite Development Board (MAX-10 FPGA chip)
