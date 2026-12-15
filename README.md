@@ -67,7 +67,16 @@ Note that a small area around each puck corner is excluded from the collision re
 
 ## Accelerometer interfacing & SPI
 
-In addition to button inputs, it's also possible to pick up the FPGA board and tilt it left and right to control the paddle. This made use of an accelerometer chip to measure the tilt of the device. In order to configure & read measurements off the accelerometer, I had to implement a SPI interface. 3-wire SPI requires the FPGA to drive three signals: **CS**, **SCLK**, and **SDIO**. 
+In addition to button inputs, it's also possible to pick up the FPGA board and tilt it left and right to control the paddle. This made use of an accelerometer chip to measure the tilt of the device. In order to configure & read measurements off the accelerometer, the FPGA must read and write to the accelerometer's register map using SPI. 3-wire SPI requires the FPGA to drive three signals: **CS**, **SCLK**, and **SDIO**. 
+
+<div align="center">
+  
+![image3](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/spi%20timing.png)
+
+</div>
+
+To initiate a transaction, the FPGA asserts **CS** and begins pulsing **SCLK**. Then, 
+
 
 ## Parts & Technologies used
 * DE10-Lite Development Board (MAX-10 FPGA chip)
