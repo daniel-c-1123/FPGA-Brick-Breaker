@@ -27,7 +27,7 @@ These are the main modules required to run the brick breaker game. I wrote all o
 | vga_top_wrapper.sv  | Wrapper module used to connect pins of the FPGA. |
 
 ## VGA Signal Generation
-In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **RED**, **GREEN**, **BLUE**, **HSYNC**, and **VSYNC**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **RED**, **GREEN**, and **BLUE**. **HSYNC** and **HSYNC** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame.
+In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **RED**, **GREEN**, **BLUE**, **HSYNC**, and **VSYNC**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **RED**, **GREEN**, and **BLUE**. **VSYNC** and **HSYNC** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame.
 
 The exact timing of **HSYNC** and **VSYNC** can be fully described by the display area, front porch, sync pulse, and back porch. These are shown below:
 
@@ -39,7 +39,7 @@ I used a monitor with non-standard resolution (1024 x 600) but with some experim
   
 |   | HSYNC |VSYNC|
 | ------------- | ------------- |-----------|
-| display | 1024 | 600 |
+| display| 1024 | 600 |
 | front porch  | 40| 3|
 | sync pulse  | 104 |10 |
 | back porch  | 144 |11 |
@@ -61,7 +61,7 @@ Keeping the paddle within playing boundaries is a simple task: since it can only
 
 </div>
 
-Whenever one of the hotspots overlaps with a game object (border, paddle, or brick), it raises a collision "flag", keeping in mind which side the collision was on. Between frames, all flags are reset and objects update based on which were active. The relevant objects to update are bricks (which disappear on collision) and the puck (which changes direction depending on which sides were hit).\
+Whenever one of the hotspots overlaps with a game object (border, paddle, or brick), it raises a collision "flag", keeping in mind which side the collision was on. Between frames, all flags are reset and objects update based on which were active. The relevant objects to update are bricks (which disappear on collision) and the puck (which changes direction depending on which sides were hit).  
 
 Note that a small area around each puck corner is excluded from the collision region. This is necessary because the corners are ambiguous in direction i.e. a collision containing the upper left pixel would flag collision on both the left and top surfaces, causing the puck to (incorrectly) reflect down and to the right.
 
@@ -75,17 +75,20 @@ In addition to button inputs, it's also possible to pick up the FPGA board and t
 
 </div>
 
-In an idle state, **CS** and **SCLK** remain HI. To initiate a transaction, the FPGA asserts **CS** and begins pulsing **SCLK**. Then, bits are transmitted once per clock pulse on **SDIO**. A breakdown of the transmission is as follows:
+When idle, **CS** and **SCLK** remain HI. To initiate a transaction, the FPGA asserts **CS** and begins pulsing **SCLK**. Then, bits are transmitted on **SDIO** once per clock pulse. A breakdown of the transmission is as follows:
 
 **Byte 1**
-* Bit 0: R/W. 1 indicates a read transaction and 0 indicates a write transaction. Read transactions instruct the ADXL345 to return the value of the specified register; this is mostly used to read acceleration measurements. Write transactions write a byte into the ADXL345's memory; this is mostly used to configure device settings (e.g. 0x08 must be written to the **POWER_CTL** register to begin taking measurements).
+* Bit 0: R/W. 1 indicates a read transaction and 0 indicates a write transaction. Read transactions instruct the ADXL345 to return the value of a register; this is mostly used to read acceleration data. Write transactions write a byte into the ADXL345's memory; this is mostly used to configure device settings (e.g. 0x08 must be written to the "POWER_CTL" register to begin taking measurements).
 * Bit 1: MB. 0 indicates that a single register will be read/written, for a total of 2 bytes in the transmission. 1 indicates that multiple registers will be read/written, for a total of 3+ bytes in the transmission. I use multi-byte reads for
 * Bits 2-7: Register address. These 6 bits indicate which memory address will be read/written.
 
 **Byte 2**
-*Bits 0-7: Data bits. 
+*Bits 0-7: Data byte. During a read transaction, the ADXL345 drives **SDIO** to transmit a byte in its register. During a write transaction, the FPGA drives **SDIO** and the ADXL345 writes the data byte into its register. 
 
+**Bytes 3+**
+*Bits 0-7: Data byte. This is the same as byte 2, but bytes 3+ are only transmitted in multi-byte transactions (when MB is set).
 
+Below is a 
 ## Parts & Technologies used
 * DE10-Lite Development Board (MAX-10 FPGA chip)
 * ADXL345 Accelerometer Chip (G-Sensor)
