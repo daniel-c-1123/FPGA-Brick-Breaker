@@ -67,7 +67,7 @@ Note that a small area around each puck corner is excluded from the collision re
 
 ## Accelerometer interfacing & SPI
 
-In addition to button inputs, it's also possible to pick up the FPGA board and tilt it left and right to control the paddle. This made use of an accelerometer chip to measure the tilt of the device. In order to configure & read measurements off the accelerometer, the FPGA must read and write to the accelerometer's register map using SPI. 3-wire SPI requires the FPGA to drive three signals: **CS**, **SCLK**, and **SDIO**. 
+In addition to button inputs, it's also possible to pick up the FPGA board and tilt it left and right to control the paddle. This made use of an ADXL345 accelerometer chip to measure the tilt of the device. In order to configure & read measurements off the accelerometer, the FPGA must read and write to the accelerometer's register map using SPI. 3-wire SPI requires the FPGA to drive three signals: **CS**, **SCLK**, and **SDIO**. 
 
 <div align="center">
   
@@ -75,7 +75,15 @@ In addition to button inputs, it's also possible to pick up the FPGA board and t
 
 </div>
 
-To initiate a transaction, the FPGA asserts **CS** and begins pulsing **SCLK**. Then, 
+In an idle state, **CS** and **SCLK** remain HI. To initiate a transaction, the FPGA asserts **CS** and begins pulsing **SCLK**. Then, bits are transmitted once per clock pulse on **SDIO**. A breakdown of the transmission is as follows:
+
+**Byte 1**
+* Bit 0: R/W. 1 indicates a read transaction and 0 indicates a write transaction. Read transactions instruct the ADXL345 to return the value of the specified register; this is mostly used to read acceleration measurements. Write transactions write a byte into the ADXL345's memory; this is mostly used to configure device settings (e.g. 0x08 must be written to the **POWER_CTL** register to begin taking measurements).
+* Bit 1: MB. 0 indicates that a single register will be read/written, for a total of 2 bytes in the transmission. 1 indicates that multiple registers will be read/written, for a total of 3+ bytes in the transmission. I use multi-byte reads for
+* Bits 2-7: Register address. These 6 bits indicate which memory address will be read/written.
+
+**Byte 2**
+*Bits 0-7: Data bits. 
 
 
 ## Parts & Technologies used
