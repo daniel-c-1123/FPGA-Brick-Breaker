@@ -80,15 +80,36 @@ When idle, **CS** and **SCLK** remain HI. To initiate a transaction, the FPGA as
 **Byte 1**
 * Bit 0: R/W. 1 indicates a read transaction and 0 indicates a write transaction. Read transactions instruct the ADXL345 to return the value of a register; this is mostly used to read acceleration data. Write transactions write a byte into the ADXL345's memory; this is mostly used to configure device settings (e.g. 0x08 must be written to the "POWER_CTL" register to begin taking measurements).
 * Bit 1: MB. 0 indicates that a single register will be read/written, for a total of 2 bytes in the transmission. 1 indicates that multiple registers will be read/written, for a total of 3+ bytes in the transmission. I use multi-byte reads for
-* Bits 2-7: Register address. These 6 bits indicate which memory address will be read/written.
+* Bits 2-7: Register address. These 6 bits specify which register address will be read/written.
 
-**Byte 2**
-*Bits 0-7: Data byte. During a read transaction, the ADXL345 drives **SDIO** to transmit a byte in its register. During a write transaction, the FPGA drives **SDIO** and the ADXL345 writes the data byte into its register. 
+**Byte 2**  
+
+* Bits 0-7: Data byte. During a read transaction, the ADXL345 drives **SDIO** to transmit a byte in its register. During a write transaction, the FPGA drives **SDIO** and the ADXL345 writes the data byte into its register. 
 
 **Bytes 3+**
-*Bits 0-7: Data byte. This is the same as byte 2, but bytes 3+ are only transmitted in multi-byte transactions (when MB is set).
+* Bits 0-7: Data byte. This is the same as byte 2, but bytes 3+ are only transmitted in multi-byte transactions (when MB is set).
 
-Below is a 
+To test my SPI controller, I attempted to read address 0x00. This points to the "DEVID" (device ID) register, which is a read-only register that always contains 0xE5. Below is the resulting transaction. These waveforms are actual on-board signals I took using Quartus's Signal Tap Logic Analyzer: 
+
+<div align="center">
+
+![image4](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/read_devid.bmp)
+
+</div>
+
+The first byte transmitted reads 10000000. This indicates a read request(1), single byte (0), of register 0x00 (000000).  The second byte of transmission, sent by the ADXL345, reads 11100101. This matches the expected value, 0xE5. Note that the ADXL345 samples **SDIO** on the rising edge of **SCLK** and updates **SDIO** on the falling edge of **SCLK**.
+
+## SPI Controller Design
+
+I designed two modules to handle accelerometer interfacing. The first one "spi_controller_v3" handles the SPI transactions, specifically the serialization/deserialization of **SDIO** and driving the **CS** and **SCLK** signals. The second module "accelerometer_read_y" defines what messages are sent; to be specific, it invokes the first module to initialize the ADXL345's settings with a few write transactions, then periodically sends read requests to poll the acceleration reading. 
+
+Here's the FSM design of "spi_controller_v3":
+
+While **IDLE**, the module waits for a **START** signal. When the **START** signal is received, it checks the R/W bit and enters either the **READ** or **WRITE** state. An internal counter i starts at 15 and counts down each with each transmitted bit; when i reaches 0,  two full bytes have been transmitted and the state moves from **READ**/**WRITE** to **DONE** for one cycle. The FSM pulses a "done" signal to indicate the completion of transmission, then returns to **IDLE**. 
+
+
+
+
 ## Parts & Technologies used
 * DE10-Lite Development Board (MAX-10 FPGA chip)
 * ADXL345 Accelerometer Chip (G-Sensor)
