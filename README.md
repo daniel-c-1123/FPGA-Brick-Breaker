@@ -101,7 +101,7 @@ The first byte transmitted reads 10000000. This indicates a read request(1), sin
 
 ## SPI Controller Design
 
-I designed two modules to handle accelerometer interfacing. The first one "spi_controller_v3" handles the SPI transactions, specifically the serialization/deserialization of **SDIO** and driving the **CS** and **SCLK** signals. The second module "accelerometer_read_y" defines what messages are sent; to be specific, it invokes the first module to initialize the ADXL345's settings with a few write transactions, then periodically sends read requests to poll the acceleration reading. 
+I designed two modules to handle accelerometer interfacing. The first one "spi_controller_v3" handles the SPI signals, specifically the serialization/deserialization of **SDIO** and driving the **CS** and **SCLK** signals. The second module "accelerometer_read_y" controls which messages are sent; to be specific, it invokes the first module to initialize the ADXL345's settings with a few write transactions, then periodically sends read requests to poll the acceleration reading. 
 
 Here's the FSM design of "spi_controller_v3":
 
