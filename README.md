@@ -33,7 +33,7 @@ The exact timing of **HSYNC** and **VSYNC** can be fully described by the displa
 
 ![image1](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/vga_timing.jpg)
 
-I used a monitor with non-standard resolution (1024 x 600) but with some experimentation, I found the following timings suitable:
+I used a monitor with non-standard resolution (1024 x 600) but with some experimentation, I found the following timings suitable. Given these timings and a 50MHz pixel clock, I'm able to drive the VGA monitor at 61 FPS.
 
 <div align="center">
   
@@ -45,7 +45,7 @@ I used a monitor with non-standard resolution (1024 x 600) but with some experim
 | back porch  | 144 |11 |
 
 </div>
-Given these timings and a 50MHz pixel clock, I'm able to drive the VGA monitor at 61 FPS.
+
 
 ## Drawing objects
 I instantiate a module to represent each game object. The module tracks information about the object such as position, color, and speed. Each clock cycle, the current pixel position is passed into the module, which then outputs an RGB pixel: black if the pixel does not contain the object, or white if it does (note: I only use white rectangular objects in this project, but this can also include other colors to draw complex sprites). 
@@ -63,7 +63,7 @@ Keeping the paddle within playing boundaries is a simple task: since it can only
 
 Whenever one of the hotspots overlaps with a game object (border, paddle, or brick), it raises a collision "flag", keeping in mind which side the collision was on. Between frames, all flags are reset and objects update based on which were active. The relevant objects to update are bricks (which disappear on collision) and the puck (which changes direction depending on which sides were hit).  
 
-Note that a small area around each puck corner is excluded from the collision region. This is necessary because the corners are ambiguous in direction i.e. a collision containing the upper left pixel would flag collision on both the left and top surfaces, causing the puck to (incorrectly) reflect down and to the right.
+Note that a small area around each puck corner is excluded from the collision region. This is necessary because the corners are shared by two directions e.g. a collision on the left side of the puck might include the top left corner and incorrectly flag a collision with the top side.
 
 ## Accelerometer interfacing & SPI
 
@@ -105,7 +105,17 @@ I designed two modules to handle accelerometer interfacing. The first one "spi_c
 
 Here's the FSM design of "spi_controller_v3":
 
-While **IDLE**, the module waits for a **START** signal. When the **START** signal is received, it checks the R/W bit and enters either the **READ** or **WRITE** state. An internal counter i starts at 15 and counts down each with each transmitted bit; when i reaches 0,  two full bytes have been transmitted and the state moves from **READ**/**WRITE** to **DONE** for one cycle. The FSM pulses a "done" signal to indicate the completion of transmission, then returns to **IDLE**. 
+<div align="center">
+
+![image5](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/SPI%20Controller%20FSM.jpg)
+
+</div>
+
+While **IDLE**, the module waits for a **START** signal. When the **START** signal is received, it checks the R/W bit and enters either the **READ** or **WRITE** state. An internal counter **i** starts at 15 and counts down each with each transmitted bit; when **i** reaches 0,  two full bytes have been transmitted and the state moves from **READ**/**WRITE** to **DONE** for one cycle. The FSM pulses a "done" signal to indicate the completion of transmission, then returns to **IDLE**. For a multibyte read/write, the counter **i** is increased to transmit extra bits. 
+
+The FSM for "accelerometer_read_y" is simpler:
+
+
 
 
 
