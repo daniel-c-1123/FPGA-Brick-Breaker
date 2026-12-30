@@ -27,9 +27,9 @@ These are the main modules required to run the brick breaker game. I wrote all o
 | vga_top_wrapper.sv  | Wrapper module used to connect pins of the FPGA. |
 
 ## VGA Signal Generation
-In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **RED**, **GREEN**, **BLUE**, **HSYNC**, and **VSYNC**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **RED**, **GREEN**, and **BLUE**. **VSYNC** and **HSYNC** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on hsync indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on vsync indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame.
+In order to drive a VGA monitor, the FPGA needs to produce 5 signals: **RED**, **GREEN**, **BLUE**, **HSYNC**, and **VSYNC**. Each clock cycle, the FPGA sends one pixel of data with color determined by the values of **RED**, **GREEN**, and **BLUE**. **VSYNC** and **HSYNC** define the dimensions of the screen. Imagine starting in the upper left pixel of the monitor and moving to the right one pixel with each clock cycle; a pulse on **HSYNC** indicates that the end of the row has been reached and that we should move back to the left and start a new row (aka scanline). After drawing several hundred scanlines, a pulse on **VSYNC** indicates that the bottom of the screen has been reached and we should move back to the upper left corner to begin a new frame.
 
-The exact timing of **HSYNC** and **VSYNC** can be fully described by the display area, front porch, sync pulse, and back porch. These are shown below:
+The exact timing of **HSYNC** and **VSYNC** can be fully described by four parameters: display area, front porch, sync pulse, and back porch, depicted below:
 
 ![image1](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/vga_timing.jpg)
 
@@ -37,7 +37,7 @@ I used a monitor with non-standard resolution (1024 x 600) but with some experim
 
 <div align="center">
   
-|   | HSYNC |VSYNC|
+|   | HSYNC (pixels) |VSYNC (lines)|
 | ------------- | ------------- |-----------|
 | display| 1024 | 600 |
 | front porch  | 40| 3|
@@ -48,13 +48,13 @@ I used a monitor with non-standard resolution (1024 x 600) but with some experim
 
 
 ## Drawing objects
-I instantiate a module to represent each game object. The module tracks information about the object such as position, color, and speed. Each clock cycle, the current pixel position is passed into the module, which then outputs an RGB pixel: black if the pixel does not contain the object, or white if it does (note: I only use white rectangular objects in this project, but this can also include other colors to draw complex sprites). 
+Each object is represented by its own module which tracks its properties like position, color, speed, etc. Every clock cycle, each object checks the current pixel coordinates and outputs an RGB pixel: black if the coordinate does not contain the object, or white if it does (note: I only use white rectangular objects in this project, but this can also include other colors to draw complex sprites). Then, the pixel is sent to the VGA monitor.
 
-Each clock cycle calculates the VGA signals for a single pixel, but the game state should only update once per full video frame (equivalent to 818688 pixel clocks). Thus, a secondary clock pulses once per frame and signals a game-state update during the vertical blanking period. Values that get updated include puck position, puck direction of movement, paddle speed, and brick status (broken/unbroken). 
+While VGA signals need to be calculated every clock cycle, the game state should only update once per full video frame (equivalent to once every 818688 pixel clocks). Thus, a secondary clock pulses once per frame and signals a game-state update during the vertical blanking period. Values that get updated include puck position, puck direction of movement, paddle speed, and brick status (broken/unbroken). 
 
 ## Collision logic
 
-Keeping the paddle within playing boundaries is a simple task: since it can only move on one axis and the boundaries do not move, I can impose an upper and lower limit on the x-position of the paddle. On the other hand, the puck can move anywhere on the screen and collide with bricks & and a moving paddle. In order to detect collisions, I mark four "hot spots" on each side of the puck as shown below in red:
+Keeping the paddle within playing boundaries is a simple task: since it can only move on one axis and the boundaries do not change, I can impose an upper and lower limit on the x-position of the paddle. On the other hand, the puck can move anywhere on the screen and collide with disappearing bricks & and a moving paddle. In order to detect collisions, I mark four "hot spots" on each side of the puck as shown below in red:
 <div align="center">
   
 ![image2](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/puck%20hotspots.bmp)
@@ -63,7 +63,7 @@ Keeping the paddle within playing boundaries is a simple task: since it can only
 
 Whenever one of the hotspots overlaps with a game object (border, paddle, or brick), it raises a collision "flag", keeping in mind which side the collision was on. Between frames, all flags are reset and objects update based on which were active. The relevant objects to update are bricks (which disappear on collision) and the puck (which changes direction depending on which sides were hit).  
 
-Note that a small area around each puck corner is excluded from the collision region. This is necessary because the corners are shared by two directions e.g. a collision on the left side of the puck might include the top left corner and incorrectly flag a collision with the top side.
+Note that a small area around each puck corner is excluded from the collision region. This is necessary because the corners are shared by two directions (e.g. a collision on the left side of the puck might include the top left corner and incorrectly flag a collision with the top side).
 
 ## Accelerometer interfacing & SPI
 
@@ -78,18 +78,18 @@ In addition to button inputs, it's also possible to pick up the FPGA board and t
 When idle, **CS** and **SCLK** remain HI. To initiate a transaction, the FPGA asserts **CS** and begins pulsing **SCLK**. Then, bits are transmitted on **SDIO** once per clock pulse. A breakdown of the transmission is as follows:
 
 **Byte 1**
-* Bit 0: R/W. 1 indicates a read transaction and 0 indicates a write transaction. Read transactions instruct the ADXL345 to return the value of a register; this is mostly used to read acceleration data. Write transactions write a byte into the ADXL345's memory; this is mostly used to configure device settings (e.g. 0x08 must be written to the "POWER_CTL" register to begin taking measurements).
-* Bit 1: MB. 0 indicates that a single register will be read/written, for a total of 2 bytes in the transmission. 1 indicates that multiple registers will be read/written, for a total of 3+ bytes in the transmission. I use multi-byte reads for
-* Bits 2-7: Register address. These 6 bits specify which register address will be read/written.
+* **Bit 0: R/W.** 1 indicates a read transaction and 0 indicates a write transaction. Read transactions instruct the ADXL345 to return the value of a register; this is mostly used to read acceleration data. Write transactions write a byte into the ADXL345's memory; this is mostly used to configure device settings (e.g. 0x08 must be written to the "POWER_CTL" register to begin taking measurements).
+* **Bit 1: MB.** 0 indicates that a single register will be read/written, for a total of two bytes in the transmission. 1 indicates that multiple registers will be read/written, for a total of three or more bytes in the transmission. I use multi-byte reads to fetch y-acceleration data, which spans two bytes in the register. 
+* **Bits 2-7:** Register address. These 6 bits specify which register address will be read/written.
 
 **Byte 2**  
 
-* Bits 0-7: Data byte. During a read transaction, the ADXL345 drives **SDIO** to transmit a byte in its register. During a write transaction, the FPGA drives **SDIO** and the ADXL345 writes the data byte into its register. 
+* **Bits 0-7: Data byte.** During a read transaction, the ADXL345 drives **SDIO** to transmit a byte in its register. During a write transaction, the FPGA drives **SDIO** and the ADXL345 writes the data byte into its register. 
 
 **Bytes 3+**
-* Bits 0-7: Data byte. This is the same as byte 2, but bytes 3+ are only transmitted in multi-byte transactions (when MB is set).
+* **Bits 0-7: Data byte.** This is the same as byte 2, but bytes 3+ are only transmitted in multi-byte transactions (when MB is set).
 
-To test my SPI controller, I attempted to read address 0x00. This points to the "DEVID" (device ID) register, which is a read-only register that always contains 0xE5. Below is the resulting transaction. These waveforms are actual on-board signals I took using Quartus's Signal Tap Logic Analyzer: 
+To test my SPI controller, I tried to read address 0x00. This points to the "DEVID" (device ID) register, which is a read-only register that always contains 0xE5. Below is the resulting transaction. These waveforms are actual on-board signals I took using Quartus's Signal Tap Logic Analyzer: 
 
 <div align="center">
 
@@ -115,9 +115,13 @@ While **IDLE**, the module waits for a **START** signal. When the **START** sign
 
 The FSM for "accelerometer_read_y" is simpler:
 
+<div align="center">
 
+![image6](https://github.com/daniel-c-1123/FPGA-Brick-Breaker/blob/main/images/READ%20Y%20FSM.jpg)
 
+</div>
 
+During the **IDLE** state, the module prepares the SPI message and waits for a **START** signal which pulses periodically at 100Hz. Then, it enters the **START** state for one cycle and signals "spi_controller_v3" to begin the SPI transaction. Then, the module waits for the SPI transaction to finish before returning to **IDLE**. On power-up, the module first sends WRITE transactions to initialize a few settings, then switches to READ transactions to poll the y-acceleration.
 
 
 ## Parts & Technologies used
